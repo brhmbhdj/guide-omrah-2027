@@ -619,16 +619,43 @@ ol.st li.f::before{background:var(--gold)}
 .vids a{display:block;text-decoration:none;color:inherit;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
 .vids .th{aspect-ratio:16/9;background:#161616;display:grid;place-items:center;position:relative}
 .vids .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vids .th svg{width:58px;height:58px;position:relative}
+.vids .th svg{width:58px;height:58px;position:relative;transition:transform .15s}
+.vids a:hover .th svg{transform:scale(1.08)}
 .vids .th .du{position:absolute;right:8px;bottom:8px;font-size:12.5px;font-weight:700;background:#000c;color:#fff;padding:1px 7px;border-radius:6px}
 .vrel{margin-top:26px}.vrel:empty{display:none}
 .vids .tx{padding:12px 14px}.vids b{display:block}.vids span{font-size:14px;color:var(--mut)}
+#vmod{position:fixed;inset:0;z-index:120;background:rgba(11,15,13,.88);backdrop-filter:blur(4px);display:none;place-items:center;padding:16px}
+#vmod.on{display:grid}
+#vmod .vbox{width:100%;max-width:1040px;max-width:min(1040px,calc((100dvh - 148px) * 16 / 9));min-width:min(100%,300px);background:#141a17;color:#fff;border-radius:18px;overflow:hidden;border:1px solid #2b3831;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+#vmod .vhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #26302b}
+#vmod .vttl{min-width:0}
+#vmod .vttl b{display:block;font-family:Outfit,sans-serif;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vmod .vttl span{display:block;font-size:13.5px;color:#a9b6af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vmod .vact{display:flex;gap:8px;flex:none}
+#vmod .vact button{background:#1f2a24;color:#fff;border:1px solid #33433b;font-size:14.5px;padding:6px 12px;min-height:40px;white-space:nowrap}
+#vmod .vact button:hover{background:#293830}
+#vmod .vact button.vx{background:#0f4d36;border-color:#0f6b47}
+#vframe{position:relative;aspect-ratio:16/9;background:#000}
+#vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#vmod .vft{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:#a9b6af}
+#vmod .vft a{color:#cfe6da;text-decoration:underline;white-space:nowrap}
+@media(max-width:600px){#vmod{padding:10px}#vmod .vhd{padding:10px}#vmod .vttl b{font-size:15.5px}#vmod .vact button{padding:6px 10px;font-size:14px}}
 </style>
 <section id="videos"><div class="wrap">
  <h2>Vidéos</h2>
- <p class="lead">Une sélection de vidéos en français, aussi placées dans chaque section concernée. Touchez une vignette pour l'ouvrir dans YouTube.</p>
+ <p class="lead">Une sélection de vidéos en français, aussi placées dans chaque section concernée. Touchez une vignette pour la lire directement sur le site, avec possibilité de passer en plein écran.</p>
  <div class="vids" id="vids"></div>
 </div></section>
+<div id="vmod" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+ <div class="vbox">
+  <div class="vhd">
+   <div class="vttl"><b id="vTitle"></b><span id="vChan"></span></div>
+   <div class="vact"><button type="button" id="vFs" aria-label="Afficher la vidéo en plein écran">⤢ Plein écran</button><button type="button" id="vClose" class="vx">Fermer</button></div>
+  </div>
+  <div id="vframe"></div>
+  <div class="vft"><span>Utilisez aussi l'icône plein écran du lecteur en bas à droite.</span><a id="vExt" href="#" target="_blank" rel="noopener">Ouvrir sur YouTube ↗</a></div>
+ </div>
+</div>
 
 <!-- QUIZ -->
 <style>
@@ -893,9 +920,34 @@ $('duaList').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(b.dataset.cp!==undefined){const d=DUAS[+b.dataset.cp];navigator.clipboard?.writeText(`${d.ar}\n${d.ph}\n${d.fr}`).then(()=>{b.textContent='Copié ✓';setTimeout(()=>b.textContent='Copier',1500)}).catch(()=>{})}});
 
 /* ---------- vidéos ---------- */
-const vcard=v=>`<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><div class="th"><img src="thumbs/${v.id}.jpg" alt="" loading="lazy"><span class="du">${v.d}</span><svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26" fill="#000a"/><path d="M23 18l18 11-18 11z" fill="#fff"/></svg></div><div class="tx"><b>${esc(v.t)}</b><span>${esc(v.c)}</span></div></a>`;
+const vcard=v=>`<a href="https://www.youtube.com/watch?v=${v.id}" data-vid="${v.id}" target="_blank" rel="noopener"><div class="th"><img src="thumbs/${v.id}.jpg" alt="" loading="lazy"><span class="du">${v.d}</span><svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26" fill="#000a"/><path d="M23 18l18 11-18 11z" fill="#fff"/></svg></div><div class="tx"><b>${esc(v.t)}</b><span>${esc(v.c)}</span></div></a>`;
 $('vids').innerHTML=VIDS.map(vcard).join('');
 document.querySelectorAll('.vrel').forEach(el=>{const l=VIDS.filter(v=>v.g===el.dataset.g);if(l.length)el.innerHTML=`<h3>En vidéo</h3><div class="vids">${l.map(vcard).join('')}</div>`});
+let lastVBtn=null;
+const canFs=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+if(!canFs)$('vFs').style.display='none';
+const openV=(id,trigger)=>{
+ const v=VIDS.find(x=>x.id===id);if(!v)return;
+ stopA();lastVBtn=trigger||null;
+ $('vTitle').textContent=v.t;$('vChan').textContent=v.c+' · '+v.d;
+ $('vExt').href='https://www.youtube.com/watch?v='+v.id;
+ $('vframe').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&fs=1&hl=fr" title="${esc(v.t)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>`;
+ $('vmod').classList.add('on');document.body.style.overflow='hidden';$('vClose').focus()};
+const closeV=()=>{
+ if(!$('vmod').classList.contains('on'))return;
+ $('vmod').classList.remove('on');$('vframe').innerHTML='';
+ if(!$('comp').classList.contains('on'))document.body.style.overflow='';
+ lastVBtn?.focus?.();lastVBtn=null};
+document.addEventListener('click',e=>{
+ const a=e.target.closest('.vids a[data-vid]');
+ if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+ e.preventDefault();openV(a.dataset.vid,a)});
+$('vClose').addEventListener('click',closeV);
+$('vmod').addEventListener('click',e=>{if(e.target===$('vmod'))closeV()});
+$('vFs').addEventListener('click',()=>{
+ const el=$('vframe').querySelector('iframe')||$('vframe');
+ const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+ try{const r=fn&&fn.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}});
 
 /* ---------- erreurs ---------- */
 $('err').innerHTML=ERR.map((e,i)=>`<div><b>${i+1}</b><span>${e}</span></div>`).join('');
@@ -929,9 +981,9 @@ const ring=()=>{const m=state.m,n=state[m],cx=120,cy=120,r=96;let p='';
  $('tipPlay').onclick=e=>play(tp.a,false,e.currentTarget);
  [...$('compTabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m))};
 const openC=()=>{$('comp').classList.add('on');document.body.style.overflow='hidden';ring();$('cPlus').focus()};
-const closeC=()=>{stopA();$('comp').classList.remove('on');document.body.style.overflow=''};
+const closeC=()=>{stopA();$('comp').classList.remove('on');if(!$('vmod').classList.contains('on'))document.body.style.overflow=''};
 $('fab').addEventListener('click',openC);$('openComp').addEventListener('click',openC);$('compClose').addEventListener('click',closeC);
-addEventListener('keydown',e=>{if(e.key==='Escape')closeC()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('vmod').classList.contains('on')?closeV():closeC()}});
 $('compTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){state.m=b.dataset.m;save();ring()}});
 $('cPlus').addEventListener('click',()=>{if(state[state.m]<7){state[state.m]++;try{navigator.vibrate&&navigator.vibrate(state[state.m]===7?[60,60,60]:35)}catch(e){}save();ring()}});
 $('cMinus').addEventListener('click',()=>{if(state[state.m]>0){state[state.m]--;save();ring()}});
